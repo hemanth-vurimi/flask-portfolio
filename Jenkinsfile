@@ -1,40 +1,42 @@
-@Library('Shared') _
+@Library('Mini-Project') _
 pipeline {
     agent any
-    environment {
-        DOCKERHUB_CREDENTIALS = credentials('DockerHub')
-        IMAGE_NAME = 'theshubhamgour/flask-portfolio'
-    }
 
     stages {
-        stage('Checkout Code') {
+        stage('Checkout') {
+            steps { checkoutRepo() }
+        }
+
+        stage('Lint') {
+            steps { runLint() }
+        }
+
+        stage('Build Docker') {
             steps {
-                git 'https://github.com/theshubhamgour/flask-portfolio.git'
+                script {
+                    IMAGE_TAG = buildDocker("hemanth808/flask-portfolio")
+                }
             }
         }
 
-        stage('Run Lint Test') {
-            steps {
-                sh 'pip3 install --break-system-packages flake8'
-                sh 'flake8 . || true'
-                  }
-            }
-
-        stage('Push to DockerHub') {
-            steps {
-               dockerBuildPush("${env.IMAGE_NAME}:${BUILD_NUMBER}")
-            }
-        }
-
-        stage('Deploy to Stage') {
-            steps {
-                sh 'docker run -d -p 5000:5000 $IMAGE_NAME:$BUILD_NUMBER'
-            }
+        stage('Push Docker') {
+            steps { pushDocker(IMAGE_TAG) }
         }
     }
 
-    post {
-        success { echo '✅ Build, Test, and Deploy completed successfully!' }
-        failure { echo '❌ Pipeline failed. Check logs.' }
-    }
+//     post {
+//     success {
+//         script {
+//             def slack = new org.company.utils.Slack(this)
+//             slack.notifySuccess(env.JOB_NAME, env.BUILD_NUMBER)
+//         }
+//     }
+//     failure {
+//         script {
+//             def slack = new org.company.utils.Slack(this)
+//             slack.notifyFailure(env.JOB_NAME, env.BUILD_NUMBER)
+//         }
+//     }
+// }
+
 }
